@@ -237,6 +237,11 @@ html[data-ui="es"] .credit [lang="en"], html[data-ui="en"] .credit [lang="es"]{d
 .countline .cl{font-weight:700;font-size:.92rem;color:var(--muted)}
 .countline .chips{margin:0;gap:6px;flex-wrap:nowrap}
 .countline .chipbtn{min-width:44px;padding:6px 10px}
+
+.ctx{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:10px 12px;margin:0 0 12px;font-family:var(--read);font-size:1.02rem;line-height:1.55}
+.lbl{display:block;font-family:var(--ui);font-size:.72rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.qq{font-weight:700}
+.es .ctxt,.es .qq{margin:0 0 6px}
 </style>
 <style>
 .credit{max-width:700px;margin:40px auto 0;padding:18px 20px calc(28px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);color:var(--muted);font-size:.9rem;line-height:1.55}
@@ -980,6 +985,21 @@ function softFlag(n){
     return true;
   }catch(e){ return false; }
 }
+var SPLIT_Q = /^([\s\S]*?[.!:”’")\]])\s+([A-ZÁÉÍÓÚÑ¿](?:<code>[^<]*<\/code>|[^.?!<])*\?(?:\s*\([^)]*\))?)$/;
+function splitStem(s){
+  var m=String(s||'').match(SPLIT_Q);
+  return (m && m[1].replace(/<[^>]+>/g,'').length>=30) ? [m[1],m[2]] : null;
+}
+function stemHtml(q){
+  if(S.exam==='F') return '<p class="q">'+P(q.q)+'</p>'+(S.showEs&&q.qes?'<p class="es">'+P(q.qes)+'</p>':'');
+  var lbl='<span class="lbl">Escenario</span>', a=splitStem(q.q), h;
+  h = a ? '<div class="ctx">'+lbl+P(a[0])+'</div><p class="q qq">'+P(a[1])+'</p>' : '<p class="q">'+P(q.q)+'</p>';
+  if(S.showEs && q.qes){
+    var b=splitStem(q.qes);
+    h += b ? '<div class="es">'+lbl+'<p class="ctxt">'+P(b[0])+'</p><p class="qq">'+P(b[1])+'</p></div>' : '<p class="es">'+P(q.qes)+'</p>';
+  }
+  return h;
+}
 function renderQuiz(){
   var n=S.idx, it=S.items[n], q=it.q, kk=K(q), perm=S.perms[n], pick=S.picks[n];
   if(S.lastIdx!==n){ S.showEs=false; S.lastIdx=n; S.warn=''; stopSpeak(); }
@@ -1002,7 +1022,7 @@ function renderQuiz(){
     (TTS?'<details class="ttsd"'+(S.ttsOpen?' open':'')+'><summary>Lectura en voz alta</summary><div class="tts" role="group" aria-label="Lectura en voz alta">'+(S.exam==='F'?'<button class="btn ghost small" id="sayS">▶ Escenario</button>':'')+
       '<button class="btn ghost small" id="sayQ">▶ Pregunta</button><button class="btn ghost small" id="sayO">▶ Respuestas</button>'+
       '<button class="btn ghost small" id="sayX" aria-label="Parar la lectura">■ Parar</button><button class="btn ghost small" id="rate" aria-label="Velocidad de lectura">'+RATES[S.rateIdx]+'×</button></div></details>':'')+
-    '<p class="q">'+P(q.q)+'</p>'+(S.showEs&&q.qes?'<p class="es">'+P(q.qes)+'</p>':'');
+    stemHtml(q);
   if(kk>1) html+='<p class="note" id="pickCount">Elige '+kk+' respuestas ('+pick.length+'/'+kk+' seleccionadas).</p>';
   html+='<div class="opts" role="'+(kk>1?'group':'radiogroup')+'" aria-label="Respuestas">';
   var cs=correctShown(n);
